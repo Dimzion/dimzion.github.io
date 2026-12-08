@@ -46,16 +46,58 @@ button.primary:hover{background:linear-gradient(135deg,#c79d58,#89612a);color:#f
 .boss small{display:block;color:var(--muted);font:10px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase}
 .empty{padding:24px;text-align:center;color:var(--muted);display:none}
 footer{text-align:center;color:#797e89;padding:35px 15px 45px;font:11px Arial,sans-serif;letter-spacing:.1em}
+ .brand-title{font:700 clamp(2.4rem,8vw,5.6rem)/1 Arial,sans-serif;letter-spacing:.28em;color:#f0d99e;text-shadow:0 4px 24px #000,0 0 34px rgba(216,181,107,.32);margin:0 0 15px;padding-left:.28em}
+.death-panel{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;margin:0 0 20px;text-align:center}
+.death-copy{display:flex;flex-direction:column;align-items:center;gap:2px}
+.death-kicker{font:11px Arial,sans-serif;letter-spacing:.28em;color:var(--gold);text-transform:uppercase}
+#death-count{font:700 clamp(3rem,8vw,5rem)/1 Georgia,serif;color:var(--gold2);text-shadow:0 0 24px rgba(216,181,107,.25);font-variant-numeric:tabular-nums}
+.death-caption{font:12px Arial,sans-serif;color:var(--muted)}
+.death-controls{display:flex;gap:9px}
+.death-controls button{width:58px;height:58px;font-size:30px;font-weight:bold;padding:0}
+.stream-link-row{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+.stream-link-row button{font-size:12px;padding:8px 12px}
+#stream-status{font:11px Arial,sans-serif;color:var(--muted)}
+.boss img{background:#171b23}
+@media(max-width:520px){.death-panel{grid-template-columns:1fr}.death-controls{justify-content:center}.stream-link-row{flex-direction:column;gap:7px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 @media(max-width:760px){.recent-bosses{grid-template-columns:1fr}.intro-grid,.challenge{grid-template-columns:1fr}.boss-grid{grid-template-columns:1fr}.panel{padding:19px}.toolbar{align-items:stretch}.controls{width:100%}input{flex:1;min-width:150px}}
+
+.admin-panel{margin:0 0 18px}.admin-panel h2{margin-bottom:10px}.admin-form,#admin-session{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.admin-form input{min-width:190px}.admin-panel [hidden]{display:none!important}#admin-message,#admin-who{font:12px Arial,sans-serif;color:var(--muted)}.death-controls button[hidden]{display:none!important}.boss input:disabled{opacity:1;cursor:default}.boss.readonly{cursor:default}.connection-note{font:11px Arial,sans-serif;color:var(--muted);text-align:center;margin:0 0 14px}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <header>
+ <div class="brand-title">DIMZION</div>
  <h1 class="main-title">NG+7 ALL BOSSES CHALLENGE</h1>
 </header>
 <main class="shell">
  <h2 class="section-title">Ein Weg. Alle Bosse. Möglichst wenige Tode.</h2>
+ <section class="death-panel panel" aria-label="Death Counter">
+  <div class="death-copy">
+   <div class="death-kicker">DIMZION · DEATH COUNTER</div>
+   <div id="death-count" aria-live="polite">0</div>
+   <div class="death-caption">Tode auf deiner NG+7-Reise</div>
+  </div>
+  <div class="death-controls">
+   <button id="death-minus" type="button" hidden aria-label="Einen Tod abziehen">−</button>
+   <button id="death-plus" class="primary" type="button" hidden aria-label="Einen Tod hinzufügen">+</button>
+  </div>
+
+ </section>
+ <section class="panel admin-panel" aria-label="Administrator-Anmeldung">
+  <h2>Administrator-Zugang</h2>
+  <div id="admin-login" class="admin-form">
+   <input id="admin-email" type="email" autocomplete="username" placeholder="Admin-E-Mail" aria-label="Admin-E-Mail">
+   <input id="admin-password" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Admin-Passwort">
+   <button id="admin-signin" class="primary" type="button">Anmelden</button>
+   <span id="admin-message" role="status">Besucher sehen den aktuellen Spielstand. Nur der Administrator kann ihn ändern.</span>
+  </div>
+  <div id="admin-session" hidden>
+   <span id="admin-who"></span>
+   <button id="admin-signout" type="button">Abmelden</button>
+  </div>
+ </section>
  <div class="toolbar">
   <div class="stats"><div class="stat"><b id="completed">0</b> erledigt</div><div class="stat"><b id="total">0</b> Bosse gesamt</div><div class="stat"><b id="percent">0%</b> Fortschritt</div></div>
   <div class="controls"><input id="search" type="search" placeholder="Boss suchen …" aria-label="Boss suchen"><select id="filter" aria-label="Bosse filtern"><option value="all">Alle Bosse</option><option value="open">Offen</option><option value="done">Erledigt</option></select><button id="reset" title="Alle Häkchen entfernen">Zurücksetzen</button></div>
@@ -81,8 +123,14 @@ const groups = [
  ["Leyndell & Endgame",["Mohg, the Omen","Mohg, Lord of Blood","Malenia, Blade of Miquella","Sir Gideon Ofnir, the All-Knowing","Godfrey, First Elden Lord / Hoarah Loux","Radagon of the Golden Order","Elden Beast","Lichdragon Fortissax","Fia's Champions","Dung Eater"]],
  ["Shadow of the Erdtree",["Divine Beast Dancing Lion","Rellana, Twin Moon Knight","Putrescent Knight","ㅡGolden Hippopotamus","Messmer the Impaler","Romina, Saint of the Bud","Needle Knight Leda & allies","Promised Consort Radahn","Blackgaol Knight","Ancient Dragon-Man","Demi-Human Swordmaster Onze","Ghostflame Dragon","Jagged Peak Drake","Bayle the Dread","Midra, Lord of Frenzied Flame","Metyr, Mother of Fingers","Count Ymir, Mother of Fingers","Jori, Elder Inquisitor","Commander Gaius","Scadutree Avatar","Tree Sentinel (Shadow Keep)","Death Knight","Rakshasa","Dancer of Ranah","Curseblade Labirith","Lamenter","Moonrithyll, Carian Knight","Red Bear","Chief Bloodfiend","Golden Hippopotamus (Shadow Keep)"]]
 ];
-const key = "dimzion-boss-progress-v1";
-const recentKey = "dimzion-boss-recent-v1";
+// Supabase-Konfiguration: nach Erstellung des Projekts URL und Publishable Key eintragen.
+const SUPABASE_URL = "https://obvgdhqlzxferghfoche.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_pZQPmTGNXtnWXfB-W7HYuw_GlRfgTMu";
+const ADMIN_EMAIL = "dimi.6@web.de";
+const TABLE = "dimzion_challenge";
+const isConfigured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("HIER_") && !SUPABASE_PUBLISHABLE_KEY.includes("HIER_") && !ADMIN_EMAIL.includes("HIER_");
+const client = isConfigured && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY) : null;
+const list = document.getElementById("boss-list");
 const translations = {
 "Ancient Hero of Zamor":"Uralter Held von Zamor","Bell Bearing Hunter":"Kugelwälzer-Jäger","Black Knife Assassin":"Schwarzklingen-Assassine","Bloodhound Knight Darriwil":"Bluthundritter Darriwil","Cemetery Shade":"Friedhofsschatten","Crucible Knight":"Schmelztiegelritter","Deathbird":"Todesvogel","Erdtree Burial Watchdog":"Bestienmensch-Wachhund des Erdenbaums","Flying Dragon Agheel":"Fliegender Drache Agheel","Grafted Scion":"Verpflanzter Spross","Guardian Golem":"Wächter-Golem"," demi-Human Chief":"Halbmenschlicher Anführer","Mad Pumpkin Head":"Verrückter Kürbiskopf","Night's Cavalry":"Nachtkavallerie","Runebear":"Runenbär","Stonedigger Troll":"Steinbuddel-Troll","Tibia Mariner":"Tibia-Schiffer","Tree Sentinel":"Baumwächter",
 "Godrick the Grafted":"Godrick der Verpflanzte","Margit, the Fell Omen":"Margit, das Grausame Mal"," red Wolf of Radagon":"Roter Wolf von Radagon","Rennala, Queen of the Full Moon":"Rennala, Königin des Vollmonds","Alecto, Black Knife Ringleader":"Alecto, Anführerin der Schwarzklingen","Adan, Thief of Fire":"Adan, Dieb des Feuers","Bols, Carian Knight":"Bols, carianischer Ritter","Glintstone Dragon Smarag":"Schimmersteindrache Smarag","Magma Wyrm Makar":"Magmawyrm Makar","Omenkiller":"Malikiller","Onyx Lord":"Onyx-Lord","Royal Knight Loretta":"Königsritterin Loretta","Spirit-Caller Snail":"Geisterruferschnecke",
@@ -92,50 +140,109 @@ const translations = {
 "Mohg, the Omen":"Mohg, das Mal","Mohg, Lord of Blood":"Mohg, Fürst des Blutes","Malenia, Blade of Miquella":"Malenia, Miquellas Klinge","Sir Gideon Ofnir, the All-Knowing":"Sir Gideon Ofnir, der Allwissende","Godfrey, First Elden Lord / Hoarah Loux":"Godfrey, Erster Eldenfürst / Hoarah Loux","Radagon of the Golden Order":"Radagon vom Goldenen Orden","Elden Beast":"Eldenbestie","Lichdragon Fortissax":"Lichdrache Fortissax","Fia's Champions":"Fias Champions","Dung Eater":"Dungfresser",
 "Divine Beast Dancing Lion":"Göttliche Bestie, Tanzender Löwe","Rellana, Twin Moon Knight":"Rellana, Ritterin der Zwillingsmonde","Putrescent Knight":"Eiternder Ritter","ㅡGolden Hippopotamus":"Goldenes Flusspferd","Messmer the Impaler":"Messmer, der Pfähler","Romina, Saint of the Bud":"Romina, Heilige der Knospe","Needle Knight Leda & allies":"Nadelritterin Leda & Verbündete","Promised Consort Radahn":"Verheißener Gemahl Radahn","Blackgaol Knight":"Schwarzkerker-Ritter","Ancient Dragon-Man":"Uralter Drachenmensch","Demi-Human Swordmaster Onze":"Halbmenschlicher Schwertmeister Onze","Ghostflame Dragon":"Geisterflammen-Drache","Jagged Peak Drake":"Schroffer-Gipfel-Drache","Bayle the Dread":"Bayle der Schreckliche","Midra, Lord of Frenzied Flame":"Midra, Fürst der Rasenden Flamme","Metyr, Mother of Fingers":"Metyr, Mutter der Finger","Count Ymir, Mother of Fingers":"Graf Ymir, Mutter der Finger","Jori, Elder Inquisitor":"Jori, ältester Inquisitor","Commander Gaius":"Kommandant Gaius","Scadutree Avatar":"Schattenbaum-Avatar","Death Knight":"Todesritter","Rakshasa":"Rakshasa","Dancer of Ranah":"Tänzerin von Ranah","Curseblade Labirith":"Fluchklingen-Labirith","Lamenter":"Klagender","Moonrithyll, Carian Knight":"Moonrithyll, carianischer Ritter","Red Bear":"Roter Bär","Chief Bloodfiend":"Blutdämonen-Anführer","Golden Hippopotamus (Shadow Keep)":"Goldenes Flusspferd (Schattenbergfried)"};
 const clean = s => translations[s] || s.replace(/^[ㅡ ]+/,"");
-let done = new Set(JSON.parse(localStorage.getItem(key) || "[]").map(name => clean(name)));
-let recent = JSON.parse(localStorage.getItem(recentKey) || "[]").map(clean);
-localStorage.setItem(key, JSON.stringify([...done]));
-const list = document.getElementById("boss-list");
+let done = new Set();
+let recent = [];
+let deaths = 0;
+let isAdmin = false;
+let bossImages = new Map();
+let channel = null;
+const total = groups.reduce((n,g)=>n+g[1].length,0);
+const adminMessage = document.getElementById("admin-message");
+const loginBox = document.getElementById("admin-login");
+const sessionBox = document.getElementById("admin-session");
+function setStatus(message){ if(adminMessage) adminMessage.textContent=message; }
+function fallbackBossImage(name){
+ const initials=name.split(/[\s,]+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("");
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#34302a"/><stop offset="1" stop-color="#10141c"/></linearGradient></defs><rect width="100%" height="100%" rx="18" fill="url(#g)"/><circle cx="80" cy="58" r="34" fill="#d8b56b" opacity=".12"/><text x="50%" y="58%" text-anchor="middle" fill="#e7ce91" font-family="Georgia" font-size="38" font-weight="bold">${initials}</text><path d="M18 137h124" stroke="#d8b56b" opacity=".5"/></svg>`;
+ return "data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg);
+}
+function setAdminUI(){
+ loginBox.hidden=isAdmin;
+ sessionBox.hidden=!isAdmin;
+ document.getElementById("admin-who").textContent=isAdmin?`Angemeldet: ${client.auth.getUser ? "Administrator" : ""}`:"";
+ document.querySelectorAll(".death-controls button").forEach(b=>b.hidden=!isAdmin);
+}
 function render(){
- list.innerHTML = "";
- const recentBox=document.getElementById("recent-bosses");
- recentBox.innerHTML="";
+ list.innerHTML="";
+ const recentBox=document.getElementById("recent-bosses"); recentBox.innerHTML="";
  const latest=recent.filter(name=>done.has(name)).slice(0,3);
- if(!latest.length){const empty=document.createElement("p");empty.className="recent-empty";empty.textContent="Noch keine Bosse abgehakt. Deine letzten drei Siege erscheinen hier.";recentBox.appendChild(empty)}
- latest.forEach((name,index)=>{const card=document.createElement("div");card.className="recent-card";const img=document.createElement("img");img.alt="";img.loading="lazy";img.src="https://placehold.co/96x96/193022/a7d8ad?text="+encodeURIComponent(name.split(/[ ,]/)[0].slice(0,8));const info=document.createElement("div");const strong=document.createElement("strong");strong.textContent=name;const small=document.createElement("small");small.textContent="Zuletzt besiegt · #"+(index+1);info.append(strong,small);card.append(img,info);recentBox.appendChild(card)});
-
- let visible = 0, total = groups.reduce((n,g)=>n+g[1].length,0);
- const query = document.getElementById("search").value.toLowerCase();
- const filter = document.getElementById("filter").value;
+ if(!latest.length){const p=document.createElement("p");p.className="recent-empty";p.textContent="Hier erscheinen deine drei zuletzt besiegten Bosse.";recentBox.appendChild(p)}
+ latest.forEach((name,index)=>{const card=document.createElement("div");card.className="recent-card";const img=document.createElement("img");img.alt="Bild: "+name;img.loading="lazy";img.src=bossImages.get(name)||fallbackBossImage(name);const info=document.createElement("div");const strong=document.createElement("strong");strong.textContent=name;const small=document.createElement("small");small.textContent="Zuletzt besiegt · #"+(index+1);info.append(strong,small);card.append(img,info);recentBox.appendChild(card)});
+ let visible=0; const query=document.getElementById("search").value.toLowerCase(); const filter=document.getElementById("filter").value;
  groups.forEach(([group,names])=>{
-  const cards = names.map(clean).filter(name=>{
-   const isDone=done.has(name);
-   return name.toLowerCase().includes(query) && (filter==="all" || (filter==="done"&&isDone) || (filter==="open"&&!isDone));
-  });
-  if(!cards.length)return;
-  visible += cards.length;
-  const section=document.createElement("section");section.className="group";
-  const heading=document.createElement("h3");heading.textContent=group;section.appendChild(heading);
-  const grid=document.createElement("div");grid.className="boss-grid";
+  const cards=names.map(clean).filter(name=>{const d=done.has(name);return name.toLowerCase().includes(query)&&(filter==="all"||(filter==="done"&&d)||(filter==="open"&&!d))});
+  if(!cards.length)return; visible+=cards.length;
+  const section=document.createElement("section");section.className="group";const heading=document.createElement("h3");heading.textContent=group;section.appendChild(heading);const grid=document.createElement("div");grid.className="boss-grid";
   cards.forEach(name=>{
-   const label=document.createElement("label");label.className="boss"+(done.has(name)?" done":"");
-   const cb=document.createElement("input");cb.type="checkbox";cb.checked=done.has(name);cb.setAttribute("aria-label",name+" erledigt");
-   cb.addEventListener("change",()=>{if(cb.checked){done.add(name);recent=[name,...recent.filter(x=>x!==name)].slice(0,3)}else{done.delete(name);recent=recent.filter(x=>x!==name)}localStorage.setItem(key,JSON.stringify([...done]));localStorage.setItem(recentKey,JSON.stringify(recent));render()});
-   const img=document.createElement("img");img.alt="";img.loading="lazy";img.src="https://placehold.co/96x96/171b23/c9aa69?text="+encodeURIComponent(name.split(/[ ,]/)[0].slice(0,8));
-   const span=document.createElement("span");span.className="name";span.textContent=name;
-   const small=document.createElement("small");small.textContent=done.has(name)?"Besiegt":"Noch offen";span.appendChild(small);
-   label.append(cb,img,span);grid.appendChild(label);
-  });
-  section.appendChild(grid);list.appendChild(section);
+   const label=document.createElement("label");label.className="boss"+(done.has(name)?" done":"")+(isAdmin?"":" readonly");
+   const cb=document.createElement("input");cb.type="checkbox";cb.checked=done.has(name);cb.disabled=!isAdmin;cb.setAttribute("aria-label",name+" erledigt");
+   cb.addEventListener("change",async()=>{const before=new Set(done);if(cb.checked){done.add(name);recent=[name,...recent.filter(x=>x!==name)].slice(0,3)}else{done.delete(name);recent=recent.filter(x=>x!==name)}render();const ok=await saveState();if(!ok){done=before;render()}});
+   const img=document.createElement("img");img.alt="Bild: "+name;img.loading="lazy";img.src=bossImages.get(name)||fallbackBossImage(name);
+   const span=document.createElement("span");span.className="name";span.textContent=name;const small=document.createElement("small");small.textContent=done.has(name)?"Besiegt":"Noch offen";span.appendChild(small);label.append(cb,img,span);grid.appendChild(label);
+  }); section.appendChild(grid);list.appendChild(section);
  });
  document.getElementById("empty").style.display=visible?"none":"block";
- const completed=done.size;document.getElementById("completed").textContent=completed;
- document.getElementById("total").textContent=total;const pct=Math.round(completed/total*100);
- document.getElementById("percent").textContent=pct+"%";document.getElementById("bar").style.width=pct+"%";
+ const completed=done.size;document.getElementById("completed").textContent=completed;document.getElementById("total").textContent=total;const pct=Math.round(completed/total*100);document.getElementById("percent").textContent=pct+"%";document.getElementById("bar").style.width=pct+"%";
+ document.getElementById("death-count").textContent=deaths;
 }
-document.getElementById("search").addEventListener("input",render);
-document.getElementById("filter").addEventListener("change",render);
-document.getElementById("reset").addEventListener("click",()=>{if(confirm("Wirklich alle erledigten Bosse zurücksetzen?")){done.clear();localStorage.removeItem(key);render()}});
-render();
+async function loadState(){
+ if(!client){setStatus("Datenbank noch nicht verbunden – bitte zuerst die Supabase-Einrichtung abschließen.");render();return}
+ const {data,error}=await client.from(TABLE).select("id,completed,recent,deaths").eq("id",1).maybeSingle();
+ if(error){setStatus("Datenbankfehler: "+error.message);render();return}
+ if(data){done=new Set((data.completed||[]).map(clean));recent=(data.recent||[]).map(clean);deaths=Math.max(0,Number(data.deaths)||0)}
+ else setStatus("Noch kein Spielstand vorhanden. SQL-Setup aus der Begleitdatei ausführen.");
+ render();
+}
+async function saveState(){
+ if(!client||!isAdmin){setStatus("Nur der Administrator darf Änderungen speichern.");return false}
+ const payload={id:1,completed:[...done],recent:recent.slice(0,3),deaths,updated_at:new Date().toISOString()};
+ const {error}=await client.from(TABLE).upsert(payload,{onConflict:"id"});
+ if(error){setStatus("Speichern fehlgeschlagen: "+error.message);return false}
+ setStatus("Änderung gespeichert – Besucher sehen den neuen Stand.");return true;
+}
+async function signIn(){
+ if(!client){setStatus("Bitte zuerst Supabase-URL und Publishable Key in index.html eintragen.");return}
+ const email=document.getElementById("admin-email").value.trim();const password=document.getElementById("admin-password").value;
+ const {error}=await client.auth.signInWithPassword({email,password});
+ if(error){setStatus("Anmeldung fehlgeschlagen: "+error.message);return}
+ const {data:{user}}=await client.auth.getUser();
+ if(!user || user.email.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){await client.auth.signOut();isAdmin=false;setAdminUI();setStatus("Dieses Konto ist nicht als Dimzion-Administrator freigeschaltet.");return}
+ isAdmin=true;setAdminUI();await loadState();setStatus("Als Administrator angemeldet.");
+}
+async function signOut(){if(client)await client.auth.signOut();isAdmin=false;setAdminUI();render();setStatus("Abgemeldet. Die Seite ist jetzt im Besucher-Modus.")}
+async function init(){
+ document.getElementById("admin-signin").addEventListener("click",signIn);
+ document.getElementById("admin-signout").addEventListener("click",signOut);
+ document.getElementById("search").addEventListener("input",render);
+ document.getElementById("filter").addEventListener("change",render);
+ document.getElementById("reset").addEventListener("click",async()=>{if(!isAdmin){setStatus("Nur der Administrator kann den Fortschritt zurücksetzen.");return}if(confirm("Wirklich alle erledigten Bosse zurücksetzen?")){const old=done;done=new Set();recent=[];render();if(!await saveState()){done=old;render()}}});
+ document.getElementById("death-plus").addEventListener("click",async()=>{if(!isAdmin)return;deaths++;render();if(!await saveState()){deaths--;render()}});
+ document.getElementById("death-minus").addEventListener("click",async()=>{if(!isAdmin||deaths<=0)return;deaths--;render();if(!await saveState()){deaths++;render()}});
+ setAdminUI();
+ if(client){
+  const {data:{session}}=await client.auth.getSession();isAdmin=!!session && !!session.user?.email && session.user.email.toLowerCase()===ADMIN_EMAIL.toLowerCase();if(session&&!isAdmin)await client.auth.signOut();setAdminUI();
+  await loadState();
+  channel=client.channel("dimzion-public-state").on("postgres_changes",{event:"*",schema:"public",table:TABLE},payload=>{const row=payload.new;if(row){done=new Set((row.completed||[]).map(clean));recent=(row.recent||[]).map(clean);deaths=Math.max(0,Number(row.deaths)||0);render()}}).subscribe();
+ }else{setStatus("Noch nicht verbunden: Supabase-Projekt und SQL-Setup erforderlich.");render()}
+ loadBossImages();
+}
+async function loadBossImages(){
+ // Suche mit den originalen englischen Bossnamen statt den deutschen Anzeige-Namen.
+ const originalNames=[...new Set(groups.flatMap(g=>g[1]))];
+ for(let i=0;i<originalNames.length;i+=8){
+  const batch=originalNames.slice(i,i+8);
+  await Promise.all(batch.map(async original=>{
+   const display=clean(original);const query=original.replace(/^\s+/,"").replace(/^ㅡ/,"");
+   try{
+    const url="https://eldenring.fandom.com/api.php?action=query&format=json&origin=*&generator=search&gsrsearch="+encodeURIComponent(query)+"&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=240";
+    const response=await fetch(url);if(!response.ok)return;const data=await response.json();const pages=Object.values(data.query?.pages||{});
+    const exact=pages.find(p=>(p.title||"").toLowerCase()===query.toLowerCase())||pages[0];
+    if(exact?.thumbnail?.source)bossImages.set(display,exact.thumbnail.source);
+   }catch(e){/* Das Layout nutzt in diesem Fall ein stilisiertes Ersatzporträt. */}
+  }));
+ }
+ render();
+}
+init();
 </script>
 </body></html>
